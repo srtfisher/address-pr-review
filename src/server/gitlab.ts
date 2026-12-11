@@ -144,8 +144,9 @@ function contextHunk(position: GlPosition, versions: { list: GlVersion[]; patche
 export class GlabGitLab implements GitHub {
   constructor(private readonly glab: GlabRunner = runGlab) {}
 
-  async checkAuth(): Promise<void> {
-    await this.glab(['auth', 'status']);
+  async checkAuth(ref?: PrRef): Promise<void> {
+    // A bare `glab auth status` fails when any configured instance has a stale login, so only check the MR's own host.
+    if (ref?.host) await this.glab(['auth', 'status', '--hostname', ref.host]);
   }
 
   async resolvePr(input?: string): Promise<PrRef> {
@@ -185,7 +186,16 @@ export class GlabGitLab implements GitHub {
 
   async loadPullRequest(ref: PrRef): Promise<PullRequest> {
     const [mr, discussions, files] = await Promise.all([
-      this.api<{ title: string; web_url: string; source_branch: string; target_branch: string; author: GlUser; assignees?: GlUser[]; reviewers?: GlUser[] }>(
+      this.api<{
+        title: string;
+        web_url: string;
+        source_branch: string;
+        target_branch: string;
+        author: GlUser;
+        assignees?: GlUser[];
+        reviewers?: GlUser[];
+        diff_refs?: { head_sha: string } | null;
+      }>(
         ref,
         mrPath(ref),
       ),
@@ -222,13 +232,15 @@ export class GlabGitLab implements GitHub {
         continue;
       }
       const position = first.position ?? {};
+      // GitLab moves a note's position to each new push while its line is unchanged, so an older head means outdated.
+      const isOutdated = Boolean(position.head_sha && mr.diff_refs?.head_sha && position.head_sha !== mr.diff_refs.head_sha);
       threads.push({
         id: discussion.id,
         path: position.new_path ?? position.old_path ?? '',
-        line: position.new_line ?? position.old_line ?? null,
+        line: isOutdated ? null : (position.new_line ?? null),
         startLine: null,
         originalLine: position.new_line ?? position.old_line ?? null,
-        isOutdated: false,
+        isOutdated,
         isResolved: notes.every((note) => !note.resolvable || note.resolved === true),
         diffHunk: contextHunk(position, versionPatches, patches),
         comments: notes.map(toComment),

@@ -1,16 +1,17 @@
-import { execFileSync, spawn } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { existsSync, openSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import type { Drafts, PrRef, PullRequest, Results } from '../shared/schema';
+import type { Drafts, PullRequest, Results } from '../shared/schema';
 import { FakeGit, FakeGitHub, loadFixture } from './fake-github';
 import { GhGitHub, type GitHub } from './github';
 import { GlabGitLab } from './gitlab';
 import { CliGit } from './local-git';
 import { postApproved } from './post';
+import { detectProvider, type Provider } from './provider';
 import { startServer } from './server';
 import { ensureDir, parseDrafts, readJson, sessionFiles, writeJson, type ServerInfo, type SessionMeta } from './session';
 
@@ -33,22 +34,9 @@ function fail(message: string): never {
   process.exit(1);
 }
 
-type Provider = NonNullable<PrRef['provider']>;
-
 function githubFor(fixture: string | undefined, provider: Provider | undefined): GitHub {
   if (fixture) return new FakeGitHub(loadFixture(resolve(fixture)));
   return provider === 'gitlab' ? new GlabGitLab() : new GhGitHub();
-}
-
-/** GitLab when the --pr value is a merge request URL, or when there is none and the origin remote points at GitLab. */
-function detectProvider(pr: string | undefined): Provider {
-  if (pr) return /\/-\/merge_requests\/\d+/.test(pr) ? 'gitlab' : 'github';
-  try {
-    const remote = execFileSync('git', ['remote', 'get-url', 'origin'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
-    return /gitlab/i.test(remote) ? 'gitlab' : 'github';
-  } catch {
-    return 'github';
-  }
 }
 
 function feedbackSummary(pr: PullRequest) {
@@ -132,7 +120,7 @@ async function commandOpen(
   if (!draftsPath) fail(USAGE);
   const drafts = parseDrafts(readJson(resolve(draftsPath)));
   const github = githubFor(values.fixture, drafts.pr.provider);
-  await github.checkAuth();
+  await github.checkAuth(drafts.pr);
 
   const { owner, repo, number } = drafts.pr;
   const session = values.session
