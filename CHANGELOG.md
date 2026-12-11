@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.10.0
 
 - GitLab merge requests work too, through the [GitLab CLI](https://gitlab.com/gitlab-org/cli) (`glab`). Pass a merge request URL to `feedback --pr`, or its number (`12` or `!12`) or no `--pr` at all on a checkout whose `origin` remote is on GitLab: a host with `gitlab` in its name, or a self-hosted one `glab` is logged in to. Resolvable discussions show up as threads, with their diff context, and posting replies in the discussion and resolving it work as on GitHub. Merge requests on a self-hosted GitLab work: the host from the merge request URL is kept and passed to every `glab api` call. A discussion shows the code of the diff version it was made on, and for a comment on a deleted line, that line. A discussion on code a later push changed is marked outdated.
 
