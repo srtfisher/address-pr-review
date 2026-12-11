@@ -3,7 +3,7 @@ import type { Comment, FilePatch, PrRef, PullRequest, Review, Thread, User } fro
 
 /** Everything the app needs from GitHub. The gh-backed version is the only code that talks to GitHub. */
 export interface GitHub {
-  checkAuth(): Promise<void>;
+  checkAuth(ref?: PrRef): Promise<void>;
   resolvePr(input?: string): Promise<PrRef>;
   loadPullRequest(ref: PrRef): Promise<PullRequest>;
   listFiles(ref: PrRef): Promise<FilePatch[]>;

@@ -64,7 +64,7 @@ Inline threads get in-thread replies. Top-level comments, review bodies, and the
 
 ### GitLab
 
-The same flow works for GitLab merge requests through `glab`. `feedback` picks GitLab when `--pr` is a merge request URL (`https://gitlab.com/group/sub/project/-/merge_requests/12`), or when there's no `--pr` and the `origin` remote is on GitLab. The PR in the output carries `"provider": "gitlab"` and the `"host"` of the merge request URL; keep both in the drafts file so `open` and `post` use GitLab, on that instance, too. Inline threads show the code of the diff version the discussion was made on, and a comment on a deleted line shows that line. Resolvable discussions are threads (replies go in the discussion, and "Resolve thread" resolves it), other notes are comments, and there are no review bodies.
+The same flow works for GitLab merge requests through `glab`. `feedback` picks GitLab when `--pr` is a merge request URL (`https://gitlab.com/group/sub/project/-/merge_requests/12`), when `--pr` is `!12`, or when `--pr` is a plain number or left out and the `origin` remote is on GitLab (its host has `gitlab` in the name, or `glab` is logged in to it). The PR in the output carries `"provider": "gitlab"` and the `"host"` of the merge request URL; keep both in the drafts file so `open` and `post` use GitLab, on that instance, too. Inline threads show the code of the diff version the discussion was made on, a comment on a deleted line shows that line, and a discussion on code a later push changed is marked outdated. Resolvable discussions are threads (replies go in the discussion, and "Resolve thread" resolves it), other notes are comments, and there are no review bodies.
 
 ## Development
 

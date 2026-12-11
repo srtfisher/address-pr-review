@@ -109,6 +109,14 @@ describe('GlabGitLab', () => {
     expect(post).toEqual(['api', '-X', 'POST', `${mrPath}/discussions/d-open/notes`, '-f', 'body=Done, `x` and "y".']);
   });
 
+  it('checks auth only on the host of the merge request', async () => {
+    const calls: string[][] = [];
+    const gitlab = new GlabGitLab(async (args) => (calls.push(args), ''));
+    await gitlab.checkAuth();
+    await gitlab.checkAuth({ ...ref, host: 'git.example.com' });
+    expect(calls).toEqual([['auth', 'status', '--hostname', 'git.example.com']]);
+  });
+
   it('resolves a discussion by id', async () => {
     const { calls, glab } = fakeGlab([['/discussions/d-open', {}]]);
     await new GlabGitLab(glab).resolveThread(ref, 'd-open');
@@ -189,8 +197,20 @@ describe('GlabGitLab', () => {
         [mrPath, { title: 't', web_url: 'https://gitlab.com/acme/platform/storefront/-/merge_requests/482', source_branch: 'f', target_branch: 'main', author: { username: 'casper' } }],
       ]);
       const thread = (await new GlabGitLab(glab).loadPullRequest(ref)).threads[0]!;
-      expect(thread.line).toBe(2);
+      expect(thread.line).toBeNull();
+      expect(thread.originalLine).toBe(2);
       expect(thread.diffHunk).toBe('@@ -1,3 +1,2 @@\n keep\n-gone line');
+    });
+
+    it('marks a discussion outdated when it was made on an older push', async () => {
+      const latest: [string, unknown] = [
+        mrPath,
+        { title: 't', web_url: 'https://gitlab.com/x/-/merge_requests/482', source_branch: 'f', target_branch: 'main', author: null, diff_refs: { head_sha: 'h2' } },
+      ];
+      const outdated = await load({ new_line: 2 }, [latest]);
+      expect([outdated.line, outdated.originalLine, outdated.isOutdated]).toEqual([null, 2, true]);
+      const current = await load({ new_line: 3, head_sha: 'h2' }, [latest]);
+      expect([current.line, current.isOutdated]).toEqual([3, false]);
     });
 
     it('falls back to the current diff when the version is unknown', async () => {
