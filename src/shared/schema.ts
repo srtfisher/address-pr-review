@@ -6,6 +6,10 @@ export const PrRef = z.object({
   owner: z.string().min(1),
   repo: z.string().min(1),
   number: z.number().int().positive(),
+  // Absent means GitHub, so drafts files written before GitLab support still work.
+  provider: z.enum(['github', 'gitlab']).optional(),
+  // GitLab only: the instance the merge request lives on, so glab never falls back to the checkout's host.
+  host: z.string().min(1).optional(),
 });
 export type PrRef = z.infer<typeof PrRef>;
 
